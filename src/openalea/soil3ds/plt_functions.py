@@ -503,7 +503,11 @@ def Actual_Nuptake_plt(SN, ls_Pot_Nuptake_plt, ls_demandeN):
     #caclule de demande sur offre par plante! -> ls_DQN
     ls_DQ_N = []
     for i in range(len(ls_demandeN)):
-        DQ = min(ls_demandeN[i] / sum(ls_Pot_Nuptake_plt[i]), 1.) #plafonne a ratio a 1: preleve uniquement a hauteur de demande de la plante!
+        pot_sum = sum(ls_Pot_Nuptake_plt[i])
+        if pot_sum == 0.:
+            DQ = 0.
+        else:
+            DQ = min(ls_demandeN[i] / pot_sum, 1.) #plafonne a ratio a 1: preleve uniquement a hauteur de demande de la plante!
         ls_DQ_N.append(DQ)
 
     #calcul d'un actual uptake par plante et recalcul total

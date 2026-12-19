@@ -37,7 +37,7 @@ class Soil3D_wrapper(object):
         self.ijk = np.array([1,1,-1])
         #self.gridindexing = pgl.Grid3Indexing( dxyz, origin, self.upper())
         self.m = {}
-        for p, v in properties:
+        for p, v in properties.items():
             self.add_property(p,v)
 
     def iindex(self, i, coord):
@@ -65,11 +65,10 @@ class Soil3D_wrapper(object):
         return self.m
 
     def add_property(self, name, default_value = 1, type=np.float64):
-        try :
-            assert default_value.shape == self.size
+        if isinstance(default_value, np.ndarray) and default_value.shape == tuple(self.size):
             self.m[name] = default_value
-        except:
-            self.m[name]= np.ones(self.size, dtype=type) * default_value
+        else:
+            self.m[name] = np.ones(self.size, dtype=type) * default_value
 
     def property(self, name):
         return self.m[name]
