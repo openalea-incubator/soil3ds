@@ -396,9 +396,12 @@ class SoilN(Soil):
         v = limz < PROFHUM
         v = v * 1.
         v = v.tolist()
-        idlim = v.index(0)
-        limz[idlim - 1]
-        v[idlim] = (PROFHUM - limz[idlim - 1]) / (limz[idlim] - limz[idlim - 1])
+        if 0 in v:
+            idlim = v.index(0)
+            if idlim == 0:
+                v[0] = 0.
+            else:
+                v[idlim] = (PROFHUM - limz[idlim - 1]) / (limz[idlim] - limz[idlim - 1])
         v = v[1:]  # mask 1D
 
         # applique a matrice sol
@@ -439,10 +442,12 @@ class SoilN(Soil):
         :rtype: float
         """
         #""" reponse de la mineralisation (ammonification) de la SOM a la temperature - described as a sigmoid process (FTH) - Eq 8.3 p143 et (pour residus FTR p146-147) """
-        if self.m_Tsol.min()<=0.:#min(min(min(self.m_Tsol)))<=0.:
-            FTH=0.*self.m_1
-        else:
-            FTH = parSN['FTEMHAg'] / (1 + parSN['FTEMHB']*np.exp(-parSN['FTEMHg']*self.m_Tsol))
+        safe_tsol = np.where(self.m_Tsol <= 0., 0., self.m_Tsol)
+        FTH = np.where(
+            self.m_Tsol <= 0.,
+            0.,
+            parSN['FTEMHAg'] / (1 + parSN['FTEMHB'] * np.exp(-parSN['FTEMHg'] * safe_tsol))
+        )
         return FTH 
 
     def SOMMin_RespHum(self, parSN):
@@ -490,7 +495,7 @@ class SoilN(Soil):
         dC_NH4 = dN_NH4*self.m_CNHUM
         self.Norg = self.Norg - dN_NH4
         self.Corg = self.Corg - dC_NH4 #suppose CN constant/pas affecte par SOM mineralisation!
-        self.m_MO = self.Corg*1.72 # pas vraiment utile
+        self.m_MO = self.Corg * 1.72 / (self.m_soil_vol * self.m_DA) # g OM per kg soil
         self.m_NH4 = self.m_NH4 + dN_NH4 #verif unite!!! ici en kg d'N dans le voxel de sol ->OK
         #Update bilanCN
         self.bilanN['cumMinN'].append(sum3(dN_NH4) / self.soilSurface *10000)
@@ -642,7 +647,7 @@ class SoilN(Soil):
         """
         #""" add matrice associee au C des residus (CRES) et de leur microbial biomass """
         self.ls_CBio.append(0*self.m_1)#matrice for the Amount of C in the microbial biomass (kg C in the voxel) -> initialise a zero
-        if forced_Cres == None:
+        if forced_Cres is None:
             cres = self.VdistribResidues(Amount, Vprop, Wcontent, Ccontent)
             self.ls_CRES.append(cres)
             #bilan
@@ -842,7 +847,7 @@ class SoilN(Soil):
         self.ls_CRES[idres] += cres
         # bilan
         self.bilanC['initialCres'] += sum(cres) / self.soilSurface * 10000
-        self.bilanN['initialNres'] += sum(self.ls_CRES[idres] / self.parResi['CNRESt'][idres]) / self.soilSurface * 10000
+        self.bilanN['initialNres'] += sum(cres / self.parResi['CNRESt'][idres]) / self.soilSurface * 10000
 
     #  a faire (?) cree noueau residu si tres different? ajuster bilan C/N # faire evoluer lrd parametres des reisdus selon C/N vrai?
 

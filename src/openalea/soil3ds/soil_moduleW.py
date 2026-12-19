@@ -535,17 +535,17 @@ class Soil(object):
         epsilon = 0.000001 #pour gerer pb d'arrondi au limite des voxels
         test = array(v)/ZESX -1.  <= epsilon
         test = test *1.
-        restes = (array(v)*test)%ZESX
         test = test.tolist()
-        id_transition = test.index(0.)
+        if 0. in test:
+            id_transition = test.index(0.)
+            v_prev = v[id_transition - 1] if id_transition > 0 else 0.
+            frac_in = (ZESX - v_prev) / self.dxyz[2][id_transition]
+            test[id_transition] = max(0., min(1., frac_in))
         test = array(test)*1.
-        test[id_transition] = (self.dxyz[2][id_transition] - restes[id_transition]) / self.dxyz[2][id_transition]
         m_cor_vol = deepcopy(self.m_1)*1.
         for z in range(m_cor_vol.shape[0]): m_cor_vol[z,:,:] = m_cor_vol[z,:,:]*test[z]
 
         comp = (1.-m_cor_vol)
-        vide = comp <1.
-        comp = comp * vide*1.
 
         return comp #m_cor_vol #renvoie le complement finalement, car utilise dans les calculs
 
@@ -571,7 +571,7 @@ class Soil(object):
         for z in range(demande.shape[0]): demande[z,:,:] = map_Evap0 #etend en 3D la demande evapo
 
         demandeEvap = demande * coeffsOK
-        dispo =  self.tsw_t - self.m_QH20min - self.m_corr_vol_evap*(self.m_QH20fc - self.m_QH20min)
+        dispo = np.maximum(0.0, self.tsw_t - self.m_QH20min - self.m_corr_vol_evap*(self.m_QH20fc - self.m_QH20min))
         #dispo = self.tsw_t - ((self.m_QH20fc - self.m_QH20min)*(1-self.m_frac_evapZ) + self.m_QH20min)
         #dispo = self.tsw_t - ((self.m_QH20fc - self.m_QH20min) * (self.m_frac_evapZ) + self.m_QH20min)
         #dispo = self.tsw_t - ((self.m_QH20fc - self.m_QH20min) * 0.5 + self.m_QH20min) #forcage - marche bien sur AssosolNu
